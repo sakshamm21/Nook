@@ -193,9 +193,9 @@ Measured and verified on a release build, under a virtual X11 desktop (Xvfb + op
 | Desktop notifications | `dunst` received "Reminder / <task title>" when a reminder came due |
 | Autostart | toggling wrote `~/.config/autostart/Nook.desktop` with the right `Exec`; toggling off removed it |
 | Window opacity | `_NET_WM_WINDOW_OPACITY` set to ~50% and the window rendered translucent (needs a compositor) |
-| Packages | `.deb` installed and passed the smoke test; AppImage passed the smoke test; `.rpm` built and its metadata inspected (not installed, there is no RPM-based system here) |
+| Packages | `.deb` installed and passed the smoke test; AppImage passed the smoke test; `.rpm` built, metadata inspected, and its extracted binary passed the smoke test (not installed with `rpm`/`dnf`: there is no RPM-based system here) |
 
-**Still not verified:** behaviour on a real Cinnamon desktop (its own tray applet, notification style, hotkey conflicts with other apps), GPU-accelerated memory use, and installing the `.rpm`.
+**Still not verified:** behaviour on a real Cinnamon desktop (its own tray applet, notification style, hotkey conflicts with other apps), GPU-accelerated memory use, and installing the `.rpm` with a real package manager.
 
 **Platform note:** libayatana AppIndicator, which Tauri uses for the Linux tray, exposes a menu but no left-click event, so the tray menu (Open Nook / Toggle click-through / Quit) plus the global hotkey are the ways in.
 
