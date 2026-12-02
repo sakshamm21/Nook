@@ -1,0 +1,65 @@
+/* Themes are CSS variables. Dark/light follow the system; add more with
+   [data-theme="name"] blocks later. Solid, flat surfaces (no glass/blur). */
+:root {
+  --bg: #ffffff;
+  --surface: #f3f4f6;
+  --border: #e2e5ea;
+  --text: #1a1d23;
+  --muted: #6b7280;
+  --accent: #4f6bed;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg: #16181d;
+    --surface: #1e2128;
+    --border: #2b2f38;
+    --text: #e8eaf0;
+    --muted: #8b91a0;
+    --accent: #7b93ff;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #16181d;
+  --surface: #1e2128;
+  --border: #2b2f38;
+  --text: #e8eaf0;
+  --muted: #8b91a0;
+  --accent: #7b93ff;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.app { display: flex; flex-direction: column; height: 100%; padding: 14px; gap: 12px; }
+.app header { display: flex; align-items: baseline; justify-content: space-between; }
+.app h1 { font-size: 16px; margin: 0; }
+.app .date { color: var(--muted); font-size: 12px; }
+
+.add {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+.add:focus { border-color: var(--accent); }
+
+.empty { flex: 1; display: grid; place-items: center; color: var(--muted); text-align: center; }
+.hint { color: var(--muted); font-size: 12px; text-align: center; }
