@@ -8,6 +8,8 @@ BIN="${1:?usage: smoke-test.sh path/to/nook}"
 WORK="$(mktemp -d)"
 export DISPLAY=:97
 export HOME="$WORK/home"
+# CI runners may define XDG_* dirs; pin them inside the throw-away home
+export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
 mkdir -p "$HOME"
 
 cleanup() { pkill -P $$ || true; pkill -x nook || true; pkill -x Xvfb || true; }
@@ -17,6 +19,7 @@ fail() { echo "SMOKE FAIL: $*" >&2; echo "--- app log"; cat "$WORK/nook.log" >&2
 wait_for() { # wait_for <seconds> <description> <command...>
   local t=$1 d=$2; shift 2
   for _ in $(seq "$t"); do "$@" >/dev/null 2>&1 && return 0; sleep 1; done
+  echo "--- files under \$HOME:" >&2; find "$HOME" -maxdepth 4 -not -path '*/.cache/*' 2>/dev/null | head -30 >&2
   fail "timed out waiting for: $d"
 }
 visible() { [ -n "$(xdotool search --onlyvisible --name '^Nook$' 2>/dev/null)" ]; }
