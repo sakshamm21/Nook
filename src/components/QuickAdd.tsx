@@ -22,6 +22,7 @@ export const QuickAdd = forwardRef<HTMLInputElement>(function QuickAdd(_, ref) {
       <input
         ref={ref}
         className="add"
+        aria-label="Add a task"
         value={text}
         placeholder='Add a task…  try "gym tomorrow 6pm !high #health"'
         onChange={(e) => setText(e.target.value)}

@@ -43,6 +43,7 @@ export function TaskItem({ task, now, dragProps }: Props) {
       {...dragProps}
       className={`task p${task.priority} ${done ? "done" : ""} ${selected ? "selected" : ""} ${cursor ? "cursor" : ""}`}
       onClick={onRowClick}
+      aria-current={cursor ? "true" : undefined}
     >
       <div className="row">
         <button

@@ -6,12 +6,12 @@
   --surface2: #e9ebef;
   --border: #e2e5ea;
   --text: #1a1d23;
-  --muted: #6b7280;
-  --accent-base: #4f6bed;
+  --muted: #5b6472;
+  --accent-base: #3d57d6;
   --accent: var(--accent-base);
   --on-accent: #ffffff;
-  --danger: #dc2626;
-  --warn: #d97706;
+  --danger: #c41c1c;
+  --warn: #965000;
   color-scheme: light;
 }
 
@@ -37,13 +37,13 @@
 }
 :root[data-theme="paper"] {
   --bg: #fbf7ef; --surface: #f1ebdd; --surface2: #e8e0cd; --border: #ddd3bc;
-  --text: #3a342a; --muted: #8a7f6a; --accent-base: #b45309; --on-accent: #ffffff;
-  --danger: #b91c1c; --warn: #b45309; color-scheme: light;
+  --text: #3a342a; --muted: #6b604c; --accent-base: #9a4507; --on-accent: #ffffff;
+  --danger: #b91c1c; --warn: #9a4507; color-scheme: light;
 }
 :root[data-theme="sakura"] {
   --bg: #fff5f7; --surface: #ffe8ee; --surface2: #ffd9e3; --border: #f7c6d3;
-  --text: #4a2a33; --muted: #a0707e; --accent-base: #db2777; --on-accent: #ffffff;
-  --danger: #be123c; --warn: #c2410c; color-scheme: light;
+  --text: #4a2a33; --muted: #7d4d5c; --accent-base: #be185d; --on-accent: #ffffff;
+  --danger: #be123c; --warn: #a83708; color-scheme: light;
 }
 :root[data-theme="terminal"] {
   --bg: #0a0f0a; --surface: #101a10; --surface2: #162616; --border: #1d3a1d;
@@ -177,7 +177,7 @@ button.danger { color: var(--danger); }
 .hcell.l3 { background: color-mix(in srgb, var(--accent) 75%, var(--surface)); }
 .hcell.l4 { background: var(--accent); }
 
-.settings { flex: 1; overflow-y: auto; padding-right: 4px; }
+.settings { flex: 1; overflow-y: auto; padding-right: 16px; } /* keep controls clear of the scrollbar */
 .settings h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 12px 0 4px; }
 .row2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
 .row2 > span { flex: 1; }
@@ -225,3 +225,7 @@ kbd { color: var(--muted); }
 .minibar.focus .icon { color: var(--on-accent); }
 .minibar .mtitle { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .minibar .clock { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

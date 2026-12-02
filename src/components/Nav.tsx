@@ -32,7 +32,7 @@ export function Nav() {
   return (
     <nav className="nav" aria-label="Views">
       {items.map(({ v, label }) => (
-        <button key={label} className={`tab ${active(v) ? "active" : ""}`} onClick={() => setView(v)}>
+        <button key={label} className={`tab ${active(v) ? "active" : ""}`} aria-current={active(v) ? "page" : undefined} onClick={() => setView(v)}>
           {label}
           {count(v) > 0 && <span className="count">{count(v)}</span>}
         </button>
@@ -40,7 +40,7 @@ export function Nav() {
       {lists.map((l) => {
         const v: View = { kind: "list", listId: l.id };
         return (
-          <button key={l.id} className={`tab ${active(v) ? "active" : ""}`} onClick={() => setView(v)}>
+          <button key={l.id} className={`tab ${active(v) ? "active" : ""}`} aria-current={active(v) ? "page" : undefined} onClick={() => setView(v)}>
             <span className="dot" style={{ background: l.color }} />
             {l.name}
             {count(v) > 0 && <span className="count">{count(v)}</span>}
@@ -50,6 +50,7 @@ export function Nav() {
       {adding ? (
         <input
           className="newlist"
+          aria-label="New list name"
           autoFocus
           value={name}
           placeholder="List name"

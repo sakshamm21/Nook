@@ -168,18 +168,36 @@ GitHub plan: private or public repo `nook`; `main` protected-ish; short feature 
 
 **Definition of done for v1.0:** hotkey shows the window promptly; modest idle memory; no data loss (SQLite WAL + daily backups); installer <15 MB.
 
-### Status: all milestones built (v0.1.0)
+### Status: all milestones built (v1.0.0)
 
-Measured on a release build under a software-rendered virtual X11 display (a real desktop with a GPU will differ):
+Measured and verified on a release build, under a virtual X11 desktop (Xvfb + openbox, software rendering). A real desktop with a GPU will differ in memory.
 
-| Target | Result |
+| Definition of done | Result |
 |---|---|
-| Installer < 15 MB | **4.4 MB** `.deb` |
-| Hotkey shows window, Esc hides, quick-add persists | **Pass** (automated smoke test, runs in CI) |
-| Unit tests | 42 passing (parser, recurrence, planner, stats, search, markdown, SQLite repository) |
-| Idle RAM (original target < 60 MB) | **~220 MB total PSS** (Nook ~95 MB, WebKit web process ~105 MB, network process ~20 MB). The original target was unrealistic: WebKitGTK alone costs about 100 MB. Disabling WebKit GPU compositing (done) saved ~100 MB while shown. |
+| Hotkey shows the window promptly (target < 100 ms) | **Met**: 53 to 76 ms over 12 runs (includes the cost of spawning `xdotool`) |
+| Installer < 15 MB | **Met for `.deb` and `.rpm`** (4.4 MiB each). **Not met for the AppImage** (79 MiB): an AppImage bundles WebKitGTK and GTK, which is inherent to the format. |
+| ~0% CPU when hidden | **Met**: 0.3% of one core over 10 s |
+| No data loss | SQLite WAL, daily `VACUUM INTO` backups (last 14 kept), JSON/Markdown export. One kill test: 8 tasks added, `kill -9` immediately after the last, then `pragma integrity_check` = ok and 8/8 tasks present, app restarted cleanly. Not a full fault-injection campaign. |
+| Idle RAM < 60 MB | **Not met, and cannot be with this stack.** Measured about 220 MB total PSS hidden (Nook process ~95 MB, WebKit web process ~105 MB, network process ~20 MB). WebKitGTK's web process alone is ~100 MB. Disabling WebKit GPU compositing (done in `lib.rs`) saved ~100 MB while the window is shown (323 to 222 MB). Meeting 60 MB would mean replacing the web view (for example a native GTK UI), which was not part of this plan. |
 
-Not verified in this build environment (needs your laptop): behaviour on a real Cinnamon desktop (tray menu, desktop notifications, autostart entry, opacity, click-through), and AppImage/RPM packaging (only `.deb` was built here; CI builds all three on a tag).
+**Accessibility pass (M7):** every theme meets WCAG AA text contrast (4.5:1) for text, muted, accent, danger and warning colours on both background surfaces. This is enforced by `tests/contrast.test.ts`, which found and fixed real failures in the Paper, Sakura and Light themes. Controls have accessible names, the current tab uses `aria-current`, the palette is a labelled combobox/listbox dialog, reminders use `role="alert"` and toasts `role="status"`, focus rings are visible, and `prefers-reduced-motion` disables transitions and confetti. Custom accent colours you pick yourself are not contrast-checked. No screen-reader testing was done.
+
+**Verified end to end against the real binary** (virtual desktop, tray exercised over D-Bus with a fake StatusNotifier host, desktop notifications received by a real notification daemon):
+
+| Feature | Evidence |
+|---|---|
+| Hotkey show / Esc hide / quick-add stores a parsed task | `scripts/smoke-test.sh`, runs in CI on every push |
+| Changing the hotkey in Settings; old key stops working; survives restart | manual run, plus phase 2 of the smoke test |
+| Tray item registers; menu has Open Nook, Toggle click-through, Quit; each works | D-Bus `RegisterStatusNotifierItem` + dbusmenu `Event` calls |
+| Click-through | clicks passed through the window when on, and worked normally when off |
+| Desktop notifications | `dunst` received "Reminder / <task title>" when a reminder came due |
+| Autostart | toggling wrote `~/.config/autostart/Nook.desktop` with the right `Exec`; toggling off removed it |
+| Window opacity | `_NET_WM_WINDOW_OPACITY` set to ~50% and the window rendered translucent (needs a compositor) |
+| Packages | `.deb` installed and passed the smoke test; AppImage passed the smoke test; `.rpm` built and its metadata inspected (not installed, there is no RPM-based system here) |
+
+**Still not verified:** behaviour on a real Cinnamon desktop (its own tray applet, notification style, hotkey conflicts with other apps), GPU-accelerated memory use, and installing the `.rpm`.
+
+**Platform note:** libayatana AppIndicator, which Tauri uses for the Linux tray, exposes a menu but no left-click event, so the tray menu (Open Nook / Toggle click-through / Quit) plus the global hotkey are the ways in.
 
 Remembering the window position/size between shows was dropped: the window re-docks to the chosen screen edge each time, and you can still drag it while pinned.
 

@@ -56,5 +56,19 @@ done
 $hidden || fail "Esc did not hide the window"
 echo "ok: Esc hides the window"
 
-if grep -qi "panic" "$WORK/nook.log"; then fail "app panicked"; fi
+# --- phase 2: a saved custom hotkey must survive a restart, and the default must stay dead
+pkill -x nook || true
+sleep 2
+DB="$HOME/.config/dev.nook.app/nook.db"
+sqlite3 "$DB" "insert into settings (key, value) values ('hotkey', 'Ctrl+Shift+J') on conflict(key) do update set value = excluded.value"
+dbus-launch --exit-with-session "$BIN" >"$WORK/nook2.log" 2>&1 &
+sleep 8
+xdotool key ctrl+alt+space
+sleep 1.5
+visible && fail "the old hotkey (Ctrl+Alt+Space) still shows the window after the hotkey was changed"
+xdotool key ctrl+shift+j
+wait_for 10 "the saved hotkey (Ctrl+Shift+J) to show the window" visible
+echo "ok: a saved hotkey replaces the default after a restart"
+
+if grep -qi "panic" "$WORK/nook.log" "$WORK/nook2.log"; then fail "app panicked"; fi
 echo "SMOKE PASS"

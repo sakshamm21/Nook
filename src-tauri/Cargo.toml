@@ -1,6 +1,6 @@
 [package]
 name = "nook"
-version = "0.1.0"
+version = "1.0.0"
 description = "Featherweight pop-up to-do app"
 authors = []
 edition = "2024"

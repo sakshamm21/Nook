@@ -7,7 +7,7 @@ Built with [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + SQLite. Se
 ## Features
 
 **Window**
-- Global hotkey (default `Ctrl+Alt+Space`, changeable in Settings) and a tray icon
+- Global hotkey (default `Ctrl+Alt+Space`, changeable in Settings) and a tray menu
 - Pop-up mode (hides on `Esc` or when you click away), **Pinned** (always on top) and a one-line **Mini bar**
 - Opens on the left or right screen edge, adjustable opacity, click-through toggle, optional start at login
 - Dark / light follows your system; extra themes: Midnight, Paper, Sakura, Terminal; accent colours
@@ -90,10 +90,14 @@ npm run smoke
 
 Build packages locally with `npm run tauri build`. Push a tag such as `v0.1.0` and GitHub Actions builds and publishes them.
 
+## Footprint
+
+The `.deb` / `.rpm` are about 4.4 MB. Memory is dominated by the system WebKitGTK web view: expect roughly 200 MB total while idle (measured ~220 MB under software rendering). Idle CPU while hidden is about 0.3% of one core. See `docs/PLAN.md` for the measurements.
+
 ## Notes for Linux desktops
 
 - **Hotkey** works on X11. Under Wayland, global hotkeys are not available to apps; bind a key in your desktop's keyboard settings to launch `nook` instead.
-- **Tray icon** works out of the box on Cinnamon, KDE and XFCE. Stock GNOME needs the AppIndicator extension.
+- **Tray icon** works out of the box on Cinnamon, KDE and XFCE. Stock GNOME needs the AppIndicator extension. Linux tray icons give Nook a menu (Open Nook, Toggle click-through, Quit) but no left-click event, so use the hotkey or the menu.
 - Pinned mode and edge placement are reliable on X11; some Wayland compositors ignore them.
 
 ## Project layout

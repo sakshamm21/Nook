@@ -21,6 +21,7 @@ export function chime(): void {
 
 /** A brief burst of confetti on a throw-away canvas. */
 export function confetti(): void {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   const canvas = document.createElement("canvas");
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;

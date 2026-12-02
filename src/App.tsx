@@ -207,6 +207,7 @@ export default function App() {
             <div className="quickadd">
               <input
                 className="add"
+                aria-label="Search tasks"
                 autoFocus
                 value={s.query}
                 placeholder="Search…  tag:work due:today priority:high is:done list:name"

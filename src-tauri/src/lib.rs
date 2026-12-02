@@ -11,6 +11,8 @@ use tauri::{
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_sql::{Migration, MigrationKind};
 
+/// Logical width of the window in every mode (see `set_window_size` in the frontend).
+const WINDOW_WIDTH: f64 = 380.0;
 /// Gap between the window and the screen edge, in logical pixels.
 const EDGE_MARGIN: f64 = 16.0;
 /// Ignore a "show" request this soon after a blur-hide, so clicking the tray
@@ -34,18 +36,25 @@ struct Config {
     last_hidden: Option<Instant>,
 }
 
-struct AppState(Mutex<Config>);
+struct AppState {
+    config: Mutex<Config>,
+    /// Held while (re)registering the global hotkey.
+    reg_lock: Mutex<()>,
+}
 
 fn place_on_edge(app: &AppHandle) {
     let Some(win) = app.get_webview_window("main") else { return };
     let Ok(Some(monitor)) = win.primary_monitor() else { return };
-    let Ok(size) = win.outer_size() else { return };
-    let side = app.state::<AppState>().0.lock().map(|c| c.side).unwrap_or(Side::Right);
-    let margin = (EDGE_MARGIN * monitor.scale_factor()) as i32;
+    let side = app.state::<AppState>().config.lock().map(|c| c.side).unwrap_or(Side::Right);
+    let scale = monitor.scale_factor();
+    let margin = (EDGE_MARGIN * scale) as i32;
+    // The width never changes, so use it rather than reading the window's size: right
+    // after `show()` the window manager may not have mapped it yet and the size is stale.
+    let width = (WINDOW_WIDTH * scale) as i32;
     let m_pos = monitor.position();
     let m_size = monitor.size();
     let x = match side {
-        Side::Right => m_pos.x + m_size.width as i32 - size.width as i32 - margin,
+        Side::Right => m_pos.x + m_size.width as i32 - width - margin,
         Side::Left => m_pos.x + margin,
     };
     let y = m_pos.y + margin * 2;
@@ -70,7 +79,7 @@ fn toggle_window(app: &AppHandle) {
     }
     let recently_hidden = app
         .state::<AppState>()
-        .0
+        .config
         .lock()
         .ok()
         .and_then(|c| c.last_hidden)
@@ -83,9 +92,11 @@ fn toggle_window(app: &AppHandle) {
 fn register_hotkey(app: &AppHandle, shortcut: Shortcut) -> Result<(), String> {
     let gs = app.global_shortcut();
     let state = app.state::<AppState>();
-    let old = state.0.lock().map_err(|e| e.to_string())?.hotkey;
-    if let Some(old) = old {
-        let _ = gs.unregister(old);
+    // Serialise registrations (startup and the settings screen can race), and drop every
+    // shortcut we hold first so a stale one can never keep firing.
+    let _guard = state.reg_lock.lock().map_err(|e| e.to_string())?;
+    if let Err(e) = gs.unregister_all() {
+        eprintln!("nook: could not clear old hotkeys: {e}");
     }
     gs.on_shortcut(shortcut, |app, _sc, ev| {
         if ev.state() == ShortcutState::Pressed {
@@ -93,7 +104,7 @@ fn register_hotkey(app: &AppHandle, shortcut: Shortcut) -> Result<(), String> {
         }
     })
     .map_err(|e| e.to_string())?;
-    state.0.lock().map_err(|e| e.to_string())?.hotkey = Some(shortcut);
+    state.config.lock().map_err(|e| e.to_string())?.hotkey = Some(shortcut);
     Ok(())
 }
 
@@ -109,7 +120,7 @@ fn set_hotkey(app: AppHandle, accelerator: String) -> Result<(), String> {
 /// Pinned/mini modes keep the window open on blur and sit above other windows.
 #[tauri::command]
 fn set_sticky(app: AppHandle, state: State<AppState>, sticky: bool) {
-    if let Ok(mut c) = state.0.lock() {
+    if let Ok(mut c) = state.config.lock() {
         c.sticky = sticky;
     }
     if let Some(win) = app.get_webview_window("main") {
@@ -119,7 +130,7 @@ fn set_sticky(app: AppHandle, state: State<AppState>, sticky: bool) {
 
 #[tauri::command]
 fn set_side(app: AppHandle, state: State<AppState>, side: String) {
-    if let Ok(mut c) = state.0.lock() {
+    if let Ok(mut c) = state.config.lock() {
         c.side = if side == "left" { Side::Left } else { Side::Right };
     }
     place_on_edge(&app);
@@ -148,7 +159,7 @@ fn set_opacity(app: AppHandle, value: f64) {
 
 #[tauri::command]
 fn set_click_through(app: AppHandle, state: State<AppState>, enabled: bool) {
-    if let Ok(mut c) = state.0.lock() {
+    if let Ok(mut c) = state.config.lock() {
         c.click_through = enabled;
     }
     if let Some(win) = app.get_webview_window("main") {
@@ -222,13 +233,16 @@ pub fn run() {
     }];
 
     tauri::Builder::default()
-        .manage(AppState(Mutex::new(Config {
+        .manage(AppState {
+            reg_lock: Mutex::new(()),
+            config: Mutex::new(Config {
             side: Side::Right,
             sticky: false,
             click_through: false,
             hotkey: None,
             last_hidden: None,
-        })))
+        }),
+        })
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
@@ -271,7 +285,7 @@ pub fn run() {
                     "open" => show_window(app),
                     "click" => {
                         let state = app.state::<AppState>();
-                        let now = state.0.lock().map(|c| !c.click_through).unwrap_or(false);
+                        let now = state.config.lock().map(|c| !c.click_through).unwrap_or(false);
                         set_click_through(app.clone(), state, now);
                     }
                     "quit" => app.exit(0),
@@ -297,7 +311,7 @@ pub fn run() {
             // Pop-up behaviour: hide when focus is lost, unless pinned / mini.
             if let WindowEvent::Focused(false) = event {
                 let state = window.app_handle().state::<AppState>();
-                if let Ok(mut c) = state.0.lock() {
+                if let Ok(mut c) = state.config.lock() {
                     if c.sticky {
                         return;
                     }

@@ -81,9 +81,14 @@ export function Palette() {
 
   return (
     <div className="overlay" onClick={() => s.setPalette(false)}>
-      <div className="palette" role="dialog" aria-label="Command palette" onClick={(e) => e.stopPropagation()}>
+      <div className="palette" role="dialog" aria-modal="true" aria-label="Command palette" onClick={(e) => e.stopPropagation()}>
         <input
           autoFocus
+          aria-label="Command or task search"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="palette-list"
+          aria-activedescendant={results[i] ? `pal-${results[i].id}` : undefined}
           value={q}
           placeholder="Type a command, or search tasks (tag:work due:today priority:high)…"
           onChange={(e) => setQ(e.target.value)}
@@ -95,10 +100,10 @@ export function Palette() {
             else if (e.key === "Escape") s.setPalette(false);
           }}
         />
-        <ul ref={listRef}>
+        <ul ref={listRef} id="palette-list" role="listbox" aria-label="Results">
           {results.length === 0 && <li className="none">No matches</li>}
           {results.map((r, idx) => (
-            <li key={r.id} className={idx === i ? "active" : ""} onMouseEnter={() => setI(idx)} onClick={() => choose(r)}>
+            <li key={r.id} id={`pal-${r.id}`} role="option" aria-selected={idx === i} className={idx === i ? "active" : ""} onMouseEnter={() => setI(idx)} onClick={() => choose(r)}>
               <span>{r.label}</span>
               {r.hint && <kbd>{r.hint}</kbd>}
             </li>

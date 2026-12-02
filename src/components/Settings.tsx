@@ -111,7 +111,11 @@ export function Settings() {
         <input
           type="checkbox"
           checked={autostart}
-          onChange={(e) => void setAutostart(e.target.checked).then(setAuto).catch(() => s.toast("Could not change autostart"))}
+          onChange={(e) =>
+            void setAutostart(e.target.checked)
+              .then(setAuto)
+              .catch((err) => s.toast(`Could not change autostart: ${String(err)}`))
+          }
         />
       </label>
       <div className="row2">
