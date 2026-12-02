@@ -17,11 +17,13 @@
         "width": 380,
         "height": 520,
         "decorations": false,
-        "resizable": false,
+        "resizable": true,
         "visible": false,
         "skipTaskbar": true,
         "alwaysOnTop": false,
-        "center": false
+        "center": false,
+        "minWidth": 380,
+        "minHeight": 44
       }
     ],
     "security": {

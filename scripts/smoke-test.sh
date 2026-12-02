@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# End-to-end smoke test for the built binary under a virtual X11 display.
+# usage: scripts/smoke-test.sh path/to/nook
+# needs: Xvfb, openbox, xdotool, dbus-launch
+set -euo pipefail
+
+BIN="${1:?usage: smoke-test.sh path/to/nook}"
+WORK="$(mktemp -d)"
+export DISPLAY=:97
+export HOME="$WORK/home"
+mkdir -p "$HOME"
+
+cleanup() { pkill -P $$ || true; pkill -x nook || true; pkill -x Xvfb || true; }
+trap cleanup EXIT
+
+fail() { echo "SMOKE FAIL: $*" >&2; echo "--- app log"; cat "$WORK/nook.log" >&2 || true; exit 1; }
+wait_for() { # wait_for <seconds> <description> <command...>
+  local t=$1 d=$2; shift 2
+  for _ in $(seq "$t"); do "$@" >/dev/null 2>&1 && return 0; sleep 1; done
+  fail "timed out waiting for: $d"
+}
+visible() { [ -n "$(xdotool search --onlyvisible --name '^Nook$' 2>/dev/null)" ]; }
+
+Xvfb "$DISPLAY" -screen 0 1280x800x24 >"$WORK/xvfb.log" 2>&1 &
+sleep 2
+openbox >"$WORK/openbox.log" 2>&1 &
+sleep 1
+
+dbus-launch --exit-with-session "$BIN" >"$WORK/nook.log" 2>&1 &
+
+wait_for 40 "database to be created" test -f "$HOME/.config/dev.nook.app/nook.db"
+sleep 3
+visible && fail "window should start hidden"
+
+xdotool key ctrl+alt+space
+wait_for 10 "window to appear after the hotkey" visible
+echo "ok: hotkey shows the window"
+
+# type a task and wait for it to be stored
+sleep 1
+xdotool type --delay 30 "smoke test task tomorrow 5pm !high #ci"
+xdotool key Return
+wait_for 10 "the task to be saved" bash -c "sqlite3 '$HOME/.config/dev.nook.app/nook.db' \"select title from tasks where title='smoke test task'\" | grep -q smoke"
+echo "ok: quick-add stores a parsed task"
+
+xdotool key Escape
+wait_for 10 "Esc to hide the window" bash -c "! xdotool search --onlyvisible --name '^Nook\$' | grep -q ."
+echo "ok: Esc hides the window"
+
+if grep -qi "panic" "$WORK/nook.log"; then fail "app panicked"; fi
+echo "SMOKE PASS"
