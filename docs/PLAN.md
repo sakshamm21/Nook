@@ -164,11 +164,11 @@ GitHub plan: private or public repo `nook`; `main` protected-ish; short feature 
 | M4 ✅ | Reminders & recurrence | Native notifications, snooze, repeating tasks |
 | M5 ✅ | Lists, search, palette | Projects, `Ctrl+K`, filters, drag reorder |
 | M6 ✅ | Planner & focus | Top-3 ritual, Pomodoro, mini-bar, stats |
-| M7 ✅ | Hardening | Backups/export, perf pass, a11y, installer, v1.0 release |
+| M7 ✅ | Hardening | Backups/export, perf pass, a11y, installer, v1.0 release (**release tag still to be pushed by the repo owner**: this build session was not allowed to push tags or create releases) |
 
 **Definition of done for v1.0:** hotkey shows the window promptly; modest idle memory; no data loss (SQLite WAL + daily backups); installer <15 MB.
 
-### Status: all milestones built (v1.0.0)
+### Status: all milestones built (v1.0.0 code complete; release tag pending)
 
 Measured and verified on a release build, under a virtual X11 desktop (Xvfb + openbox, software rendering). A real desktop with a GPU will differ in memory.
 
