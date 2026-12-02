@@ -46,8 +46,14 @@ xdotool key Return
 wait_for 10 "the task to be saved" bash -c "sqlite3 '$HOME/.config/dev.nook.app/nook.db' \"select title from tasks where title='smoke test task'\" | grep -q smoke"
 echo "ok: quick-add stores a parsed task"
 
-xdotool key Escape
-wait_for 10 "Esc to hide the window" bash -c "! xdotool search --onlyvisible --name '^Nook\$' | grep -q ."
+# Esc first clears the add box if it still holds text, then hides: press until hidden
+hidden=false
+for _ in $(seq 8); do
+  xdotool key Escape
+  sleep 1
+  if ! visible; then hidden=true; break; fi
+done
+$hidden || fail "Esc did not hide the window"
 echo "ok: Esc hides the window"
 
 if grep -qi "panic" "$WORK/nook.log"; then fail "app panicked"; fi
