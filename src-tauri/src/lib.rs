@@ -34,6 +34,8 @@ struct Config {
     click_through: bool,
     hotkey: Option<Shortcut>,
     last_hidden: Option<Instant>,
+    /// Window opacity, 0.3..=1.0.
+    opacity: f64,
 }
 
 struct AppState {
@@ -145,26 +147,54 @@ fn set_window_size(app: AppHandle, width: f64, height: f64) {
 }
 
 #[tauri::command]
-fn set_opacity(app: AppHandle, value: f64) {
+fn set_opacity(app: AppHandle, state: State<AppState>, value: f64) {
+    let value = value.clamp(0.3, 1.0);
+    if let Ok(mut c) = state.config.lock() {
+        c.opacity = value;
+    }
+    apply_opacity(&app, value);
+}
+
+fn apply_opacity(app: &AppHandle, value: f64) {
+    let Some(win) = app.get_webview_window("main") else { return };
     #[cfg(target_os = "linux")]
-    if let Some(win) = app.get_webview_window("main") {
-        if let Ok(gtk_win) = win.gtk_window() {
-            use gtk::prelude::WidgetExt;
-            gtk_win.set_opacity(value.clamp(0.3, 1.0));
+    if let Ok(gtk_win) = win.gtk_window() {
+        use gtk::prelude::WidgetExt;
+        gtk_win.set_opacity(value);
+    }
+    #[cfg(windows)]
+    if let Ok(hwnd) = win.hwnd() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GWL_EXSTYLE, GetWindowLongW, LWA_ALPHA, SetLayeredWindowAttributes, SetWindowLongW,
+            WS_EX_LAYERED,
+        };
+        let hwnd = hwnd.0 as windows_sys::Win32::Foundation::HWND;
+        // SAFETY: `hwnd` is the live handle of our own top-level window, used on the main thread.
+        unsafe {
+            let ex = GetWindowLongW(hwnd, GWL_EXSTYLE);
+            SetWindowLongW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED as i32);
+            SetLayeredWindowAttributes(hwnd, 0, (value * 255.0).round() as u8, LWA_ALPHA);
         }
     }
-    #[cfg(not(target_os = "linux"))]
-    let _ = (app, value);
+    #[cfg(not(any(target_os = "linux", windows)))]
+    let _ = (win, value);
 }
 
 #[tauri::command]
 fn set_click_through(app: AppHandle, state: State<AppState>, enabled: bool) {
-    if let Ok(mut c) = state.config.lock() {
-        c.click_through = enabled;
-    }
+    let opacity = match state.config.lock() {
+        Ok(mut c) => {
+            c.click_through = enabled;
+            c.opacity
+        }
+        Err(_) => 1.0,
+    };
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.set_ignore_cursor_events(enabled);
     }
+    // On Windows toggling click-through rewrites the window's extended style, which
+    // drops the layered-window alpha; put the chosen opacity back.
+    apply_opacity(&app, opacity);
 }
 
 #[tauri::command]
@@ -241,6 +271,7 @@ pub fn run() {
             click_through: false,
             hotkey: None,
             last_hidden: None,
+            opacity: 1.0,
         }),
         })
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())

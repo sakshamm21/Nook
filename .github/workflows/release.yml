@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.1.0 to build the Linux packages and attach them to a GitHub Release.
+# Push a tag like v0.1.0 to build the Linux and Windows packages and attach them to a GitHub Release.
 on:
   push:
     tags: ["v*"]
@@ -34,5 +34,28 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Nook ${{ github.ref_name }}"
-          releaseBody: "Linux packages (.deb, .rpm, .AppImage). See CHANGELOG.md."
+          releaseBody: "Linux (.deb, .rpm, .AppImage) and Windows (.exe, .msi) packages. See CHANGELOG.md."
+          releaseDraft: false
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm test
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Nook ${{ github.ref_name }}"
+          releaseBody: "Linux (.deb, .rpm, .AppImage) and Windows (.exe, .msi) packages. See CHANGELOG.md."
           releaseDraft: false

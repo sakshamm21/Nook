@@ -1,6 +1,6 @@
 # Nook
 
-A featherweight pop-up to-do app for Linux. Press a hotkey, capture or check off a task in seconds, and it gets out of your way. Everything stays on your machine.
+A featherweight pop-up to-do app for Linux and Windows. Press a hotkey, capture or check off a task in seconds, and it gets out of your way. Everything stays on your machine.
 
 Built with [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + SQLite. See [docs/PLAN.md](docs/PLAN.md) for the original plan and design notes.
 
@@ -32,9 +32,9 @@ Built with [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + SQLite. Se
 - Streaks, a 12-week heatmap, a "Now" suggestion, optional chime and confetti on Top 3 wins
 
 **Data**
-- One local SQLite file: `~/.config/dev.nook.app/nook.db`
-- Daily automatic backup (last 14 kept): `~/.local/share/dev.nook.app/backups/`
-- Export everything as JSON or Markdown: `~/.local/share/dev.nook.app/exports/`
+- One local SQLite file: `~/.config/dev.nook.app/nook.db` (Windows: `%APPDATA%\dev.nook.app\nook.db`)
+- Daily automatic backup (last 14 kept): `~/.local/share/dev.nook.app/backups/` (Windows: `%APPDATA%\dev.nook.app\backups\`)
+- Export everything as JSON or Markdown: `~/.local/share/dev.nook.app/exports/` (Windows: `%APPDATA%\dev.nook.app\exports\`)
 
 ## Keyboard
 
@@ -58,15 +58,16 @@ Built with [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + SQLite. Se
 
 ## Install
 
-Download the `.deb`, `.rpm` or `.AppImage` from the [Releases](../../releases) page.
+Download from the [Releases](../../releases) page:
 
-```bash
-sudo apt install ./nook_*_amd64.deb
-```
+- **Linux:** `.deb`, `.rpm` or `.AppImage`, e.g. `sudo apt install ./nook_*_amd64.deb`
+- **Windows 10/11:** `Nook_*_x64-setup.exe` (or the `.msi`). Every CI run on `main` also uploads these as the `nook-windows-installers` artifact.
 
 ## Develop
 
-Linux system libraries (Debian / Ubuntu / Mint):
+**Windows:** install [Rust](https://rustup.rs) (default MSVC toolchain, which pulls in the Visual Studio C++ Build Tools) and Node 22. WebView2 ships with Windows 10/11. Then run the same `npm` commands below; `npm run tauri build` writes the installers to `src-tauri\target\release\bundle\nsis\` and `...\msi\`.
+
+**Linux** system libraries (Debian / Ubuntu / Mint):
 
 ```bash
 sudo apt install -y build-essential curl wget file libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
@@ -93,6 +94,12 @@ Build packages locally with `npm run tauri build`. Push a tag such as `v0.1.0` a
 ## Footprint
 
 The `.deb` / `.rpm` are about 4.4 MB. Memory is dominated by the system WebKitGTK web view: expect roughly 200 MB total while idle (measured ~220 MB under software rendering). Idle CPU while hidden is about 0.3% of one core. See `docs/PLAN.md` for the measurements.
+
+## Notes for Windows
+
+- **Hotkey** `Ctrl+Alt+Space` and a left-click on the tray icon both toggle the window. The tray icon may start in the hidden-icons overflow (^); drag it onto the taskbar to keep it visible.
+- **Reminders** use Windows notifications, which work for the installed app (not `tauri dev`).
+- Smoke test (`npm run smoke`) is Linux-only.
 
 ## Notes for Linux desktops
 
